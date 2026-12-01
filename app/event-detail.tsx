@@ -25,6 +25,7 @@ import { countryName } from '@/lib/countries';
 import { useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { buildOrderFormLink } from '@/lib/order-form-link';
+import { saleItemsEnabled, useSaleItems } from '@/lib/sale-items';
 import { useSettings } from '@/lib/settings-store';
 import { useAutoReset } from '@/lib/use-auto-reset';
 import * as Clipboard from 'expo-clipboard';
@@ -130,6 +131,8 @@ export default function EventDetailScreen() {
     fadeIn(listFade, LIST_TRANSITION_MS);
   };
   const event = id ? getEvent(id) : undefined;
+  // PROTOTYPE (branch prototype/sale-items): the event's Barang jualan.
+  const saleItems = useSaleItems(event?.id);
 
   // The customer order form for this event (app/o.tsx). The link carries
   // the event's details itself (lib/order-form-link.ts) plus the id of
@@ -412,6 +415,28 @@ export default function EventDetailScreen() {
             </Text>
           </View>
         </View>
+
+        {/* PROTOTYPE (branch prototype/sale-items): products photographed
+            and priced at the event, posted to WhatsApp groups and status. */}
+        {saleItemsEnabled(shop?.id) ? (
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/barang-jualan', params: { eventId: event.id } })
+            }
+            accessibilityRole="button"
+            className="flex-row items-center gap-[10px] rounded-[10px] border border-orange-300 bg-orange-50 p-[12px]">
+            <View className="flex-1 gap-[2px]">
+              <Text className="font-inter-semibold text-[14px] text-orange-600">
+                {t('Daftar barang jualan')}
+                {saleItems && saleItems.length > 0 ? ` (${saleItems.length})` : ''}
+              </Text>
+              <Text className="font-inter text-[11px] text-neutral-700">
+                {t('Daftar barang yang dijual di event ini dan bagikan ke WhatsApp grup.')}
+              </Text>
+            </View>
+            <Text className="font-inter-bold text-[18px] text-orange-500">›</Text>
+          </Pressable>
+        ) : null}
 
         {/* Figma node 221:925. */}
         <View

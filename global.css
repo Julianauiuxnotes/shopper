@@ -2,10 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Web preview only: backdrop behind the phone-width frame in _layout.tsx,
-   so the frame's edges are visible in a desktop browser window. */
+/* On a phone the page is white all the way down, so nothing grey shows
+   when the keyboard pushes the page up (seen 2026-12-02 on the order form's
+   item dropdown). On wider screens only: a grey backdrop behind the
+   phone-width frame in _layout.tsx, so the frame's edges are visible in a
+   desktop browser window. */
+html,
 body {
-  background-color: #d1d5db; /* neutral-400 */
+  background-color: #ffffff;
+}
+@media (min-width: 500px) {
+  html,
+  body {
+    background-color: #d1d5db; /* neutral-400 */
+  }
 }
 
 /*

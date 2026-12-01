@@ -23,7 +23,8 @@ export type SubmittedOrder = {
   /** Local digits, without +62 */
   whatsapp: string;
   metodePengiriman: 'instant' | 'ekspedisi';
-  items: Array<{ namaProduk: string; jumlah: number }>;
+  /** `kode`: the sale item (Barang jualan) ordered through its own link. */
+  items: Array<{ namaProduk: string; jumlah: number; kode?: string }>;
 };
 
 export type IncomingOrder = { id: string; kodeEvent: string; order: SubmittedOrder };
@@ -46,7 +47,7 @@ function toSubmittedOrder(payload: unknown): SubmittedOrder | null {
   if (typeof p.whatsapp !== 'string' || !Array.isArray(p.items)) return null;
   const items = p.items
     .filter(
-      (it): it is { namaProduk: string; jumlah: number } =>
+      (it): it is { namaProduk: string; jumlah: number; kode?: unknown } =>
         !!it &&
         typeof (it as { namaProduk?: unknown }).namaProduk === 'string' &&
         typeof (it as { jumlah?: unknown }).jumlah === 'number'
@@ -54,6 +55,9 @@ function toSubmittedOrder(payload: unknown): SubmittedOrder | null {
     .map((it) => ({
       namaProduk: it.namaProduk.slice(0, 200),
       jumlah: Math.min(999, Math.max(1, Math.round(it.jumlah))),
+      ...(typeof it.kode === 'string' && /^[A-Za-z0-9]{1,10}$/.test(it.kode)
+        ? { kode: it.kode }
+        : {}),
     }))
     .slice(0, 100);
   if (items.length === 0) return null;

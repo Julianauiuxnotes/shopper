@@ -555,6 +555,7 @@ export const en: Record<string, string | [string, string]> = {
   'Password salah.': 'Wrong password.',
   'Rekening belum tersimpan. Coba lagi sebentar lagi.':
     "The bank accounts weren't saved. Please try again shortly.",
+  Panduan: 'Guide',
   'Bahasa / Language': 'Language / Bahasa',
   'Berlaku untuk aplikasi di perangkat ini.': 'Applies to the app on this device.',
   'Ganti Password': 'Change Password',
@@ -772,4 +773,101 @@ export const en: Record<string, string | [string, string]> = {
   Tanggal: 'Date',
   'No.Whatsapp': 'WhatsApp no.',
   Pengirim: 'Sender',
+
+  // PROTOTYPE (branch prototype/sale-items): Barang jualan
+  'Daftar barang jualan': 'Items for sale',
+  'Daftar barang yang dijual di event ini dan bagikan ke WhatsApp grup.':
+    "The items you're selling at this event, ready to share to WhatsApp groups.",
+  'Prototipe · tersimpan di perangkat ini saja': 'Prototype · saved on this device only',
+  '+ Tambah barang': '+ Add item',
+  'Bagikan {n} barang yang belum dibagikan': [
+    'Share {n} item not shared yet',
+    'Share {n} items not shared yet',
+  ],
+  'Gambar diunduh. Kirim dari galeri ke WhatsApp.':
+    'Images downloaded. Send them to WhatsApp from your gallery.',
+  'Belum ada barang. Foto barang yang kamu temukan di event, kasih harga, lalu bagikan ke grup WhatsApp dan status.':
+    'No items yet. Photograph what you find at the event, price it, then share it to your WhatsApp groups and status.',
+  'Hapus barang?': 'Delete item?',
+  'Barang {kode} akan dihapus dari daftar ini.': 'Item {kode} will be removed from this list.',
+  'Tanpa nama': 'No name',
+  'Menu barang': 'Item menu',
+  'Harga asli {asli} + fee {fee}': 'Original price {asli} + fee {fee}',
+  '✓ Dibagikan {time}': '✓ Shared {time}',
+  'Belum dibagikan': 'Not shared yet',
+  'Bagikan lagi': 'Share again',
+  Bagikan: 'Share',
+  'Tambah barang': 'Add item',
+  'Edit barang {kode}': 'Edit item {kode}',
+  'Harga belum diisi': 'Price not set',
+  'Sudah termasuk fee jastip': 'Service fee included',
+  'Gambar gagal dibuat. Coba foto lain.': "The image couldn't be made. Try another photo.",
+  'Fitur ini baru tersedia di versi web.': 'This feature is only available on the web version for now.',
+  'Ambil foto produk dulu.': 'Take a product photo first.',
+  'Isi harga asli dulu.': 'Enter the original price first.',
+  'Gambar masih dibuat, tunggu sebentar.': 'The image is still being made, one moment.',
+  'Barang gagal disimpan. Coba lagi.': "The item couldn't be saved. Try again.",
+  '{nama} telah berhasil disimpan': '{nama} has been saved',
+  'Pratinjau gambar WhatsApp': 'WhatsApp image preview',
+  'Menyiapkan gambar...': 'Preparing the image...',
+  'Foto ulang': 'Retake',
+  'Pilih dari galeri': 'Choose from gallery',
+  'Ambil foto produk': 'Take product photo',
+  'atau pilih dari galeri': 'or choose from gallery',
+  'Nama produk (opsional)': 'Product name (optional)',
+  'Contoh: Tumbler Starbucks Sakura': 'e.g. Starbucks Sakura tumbler',
+  '{foreign} ≈ {price} (kurs 1 {code} = {rate})': '{foreign} ≈ {price} (rate 1 {code} = {rate})',
+  'Bulatkan ke atas ke ribuan terdekat': 'Round up to the nearest thousand',
+  'Bulatkan ke atas ke angka bulat': 'Round up to a whole number',
+  'Simpan & bagikan ke WhatsApp': 'Save & share to WhatsApp',
+  'Di WhatsApp, centang grup pelanggan dan "Status saya" sekaligus. Caption juga disalin: kalau tidak ikut terkirim, tinggal tempel.':
+    'In WhatsApp, tick your customer groups and "My status" together. The caption is copied too: if it doesn\'t come through, just paste it.',
+  'Caption WhatsApp': 'WhatsApp caption',
+  'Perangkat ini tidak bisa membuka menu bagikan; gambar akan diunduh.':
+    "This device can't open the share menu; the image will be downloaded.",
+  'Simpan & tambah barang lain': 'Save & add another item',
+  'Simpan saja': 'Save only',
+  'Klik link dibawah untuk order': 'Tap the link below to order',
+  'Menyiapkan link order, tunggu sebentar lalu tap lagi.':
+    'Preparing the order link, wait a moment and tap again.',
+  'Minta admin toko untuk mengaktifkan link form order event ini.':
+    "Ask a shop admin to activate this event's order form link.",
+  '✓ Link form order aktif. Tap bagikan sekali lagi.': '✓ Order form link is active. Tap share once more.',
+  'Aktifkan link form order?': 'Activate the order form link?',
+  'Membagikan barang jastip memerlukan link order form yang aktif. Gratis selama masa beta.':
+    'Sharing items needs an active order form link. Free during the beta.',
+  'Membagikan barang jastip memerlukan link order form yang aktif. Aktifkan link form order barang hanya dengan {n} token per event.':
+    [
+      'Sharing items needs an active order form link. Activate it for just {n} token per event.',
+      'Sharing items needs an active order form link. Activate it for just {n} tokens per event.',
+    ],
+  'Saldo sekarang: {balance} token.': 'Current balance: {balance} tokens.',
+  Aktifkan: 'Activate',
+  'Kurangi jumlah': 'Decrease quantity',
+  'Tambah jumlah': 'Increase quantity',
+  'Tambah barang lain dari daftar': 'Add more items from the list',
+  'Barang {kode} sudah tidak tersedia. Pilih barang lain di bawah ini.':
+    'Item {kode} is no longer available. Choose another item below.',
+  'Link order belum bisa dibuat. Cek koneksi internet, lalu coba lagi.':
+    "The order link couldn't be made yet. Check your internet connection and try again.",
+  'Pilih barang': 'Choose items',
+  'Pilih atau cari barang': 'Choose or search an item',
+  'Pesananmu di event ini': 'Your orders at this event',
+  'Pesanan baru akan digabung dengan pesanan sebelumnya.':
+    'New orders are added to your earlier order.',
+  '✓ Nomor ini sudah punya pesanan di event ini. Pesanan baru akan digabung dengan pesanan tersebut.':
+    '✓ This number already has an order at this event. New items will be added to it.',
+  'Buka daftar barang': 'Open item list',
+  'Semua barang sudah dipilih': 'Every item is already chosen',
+  'Cari barang': 'Search items',
+  'Barang tidak ditemukan': 'No matching item',
+  'Pilih {name}': 'Choose {name}',
+  'Barang yang tidak ada di daftar? Tulis di bawah ini (boleh dikosongkan).':
+    "Something not on the list? Write it below (optional).",
+  'Harga normal di luar event (opsional)': 'Usual price outside the event (optional)',
+  'Harga normal tidak lebih mahal dari harga ke pelanggan, jadi tidak ditampilkan di gambar.':
+    "The usual price isn't higher than the price to customer, so it's left off the image.",
+  'Harga barang ini di toko biasa. Ditampilkan dicoret di gambar, supaya pelanggan lihat hematnya.':
+    'What this costs in regular shops. It shows crossed out on the image so customers see the saving.',
+  'Hemat {n}%': 'Save {n}%',
 };

@@ -1,4 +1,5 @@
-import { useEvents } from '@/lib/events-store';
+import { type JastipEvent, type OrderItem, useEvents } from '@/lib/events-store';
+import { getSaleItems, type SaleItem } from '@/lib/sale-items';
 import { ackIncomingOrders, fetchIncomingOrders } from '@/lib/order-inbox';
 import { backendConfigured } from '@/lib/backend';
 import { useSettings } from '@/lib/settings-store';
@@ -21,12 +22,12 @@ const REMEMBERED_IDS = 500;
 // Orders for an event this device doesn't have are left on the server
 // rather than discarded.
 function IncomingOrdersSync() {
-  const { events, addOrder, ready: eventsReady } = useEvents();
+  const { events, addOrder, addOrderItem, ready: eventsReady } = useEvents();
   const { orderInbox, ready: settingsReady } = useSettings();
 
   // The poll outlives renders; read the latest values through a ref.
-  const latest = React.useRef({ events, addOrder });
-  latest.current = { events, addOrder };
+  const latest = React.useRef({ events, addOrder, addOrderItem });
+  latest.current = { events, addOrder, addOrderItem };
   const running = React.useRef(false);
 
   const sync = React.useCallback(async () => {
@@ -38,6 +39,9 @@ function IncomingOrdersSync() {
 
       const seen = await storage.get<string[]>('processedSubmissions', []);
       const toAck = [...invalidIds];
+      // Orders made in this run, by event and WhatsApp number: the events
+      // list in `latest` doesn't show them until the next render.
+      const madeNow = new Map<string, string>();
       for (const incoming of orders) {
         if (seen.includes(incoming.id)) {
           toAck.push(incoming.id);
@@ -45,20 +49,38 @@ function IncomingOrdersSync() {
         }
         const event = latest.current.events.find((e) => e.kodeEvent === incoming.kodeEvent);
         if (!event) continue;
-        const added = latest.current.addOrder(event.id, {
-          nama: incoming.order.nama,
-          alamat: incoming.order.alamat,
-          whatsapp: `+62${incoming.order.whatsapp}`,
-          metodePengiriman: incoming.order.metodePengiriman,
-          items: incoming.order.items.map((it) => ({
-            namaProduk: it.namaProduk,
-            jumlah: it.jumlah,
-            harga: 0,
-            feeType: 'percent' as const,
-            feeValue: 0,
-          })),
-          sumber: 'customer',
-        });
+        const whatsapp = `+62${incoming.order.whatsapp}`;
+        // PROTOTYPE (branch prototype/sale-items): items ordered through a
+        // sale item's link come with that item's price from Barang jualan.
+        const saleItems = await getSaleItems(event.id);
+        const items = incoming.order.items.map((it) =>
+          toOrderItem(it, saleItems.find((sale) => it.kode && sale.kode === it.kode))
+        );
+
+        // Same WhatsApp number, same event, not paid in full yet: the items
+        // join that customer's order instead of starting a new one.
+        const key = `${event.id}|${whatsapp}`;
+        const existingId =
+          madeNow.get(key) ??
+          findOpenOrder(event, whatsapp)?.id;
+        let added = false;
+        if (existingId) {
+          for (const item of items) latest.current.addOrderItem(event.id, existingId, item);
+          added = true;
+        } else {
+          const order = latest.current.addOrder(event.id, {
+            nama: incoming.order.nama,
+            alamat: incoming.order.alamat,
+            whatsapp,
+            metodePengiriman: incoming.order.metodePengiriman,
+            items: items.map(({ dibeli: _d, fotoStruk: _f, ...item }) => item),
+            sumber: 'customer',
+          });
+          if (order) {
+            madeNow.set(key, order.id);
+            added = true;
+          }
+        }
         if (added) {
           seen.push(incoming.id);
           toAck.push(incoming.id);
@@ -87,6 +109,54 @@ function IncomingOrdersSync() {
   }, [eventsReady, settingsReady, orderInbox, sync]);
 
   return null;
+}
+
+/** Digits only, so "+62 812-3456" and "+628123456" match. */
+function sameNumber(a: string, b: string) {
+  return a.replace(/\D/g, '') === b.replace(/\D/g, '');
+}
+
+/** The customer's latest order at this event that isn't Lunas yet. */
+function findOpenOrder(event: JastipEvent, whatsapp: string) {
+  return [...event.orders]
+    .reverse()
+    .find((o) => o.statusPembayaran !== 'lunas' && sameNumber(o.whatsapp, whatsapp));
+}
+
+/**
+ * One submitted line as an order item. A sale item's line is priced from
+ * Barang jualan: harga = harga asli, and the jastip fee (with any rounding)
+ * as a flat fee per unit, so the bill comes to harga ke pelanggan x jumlah.
+ * Anything else arrives unpriced, for the jastiper to fill in.
+ */
+function toOrderItem(
+  it: { namaProduk: string; jumlah: number },
+  sale: SaleItem | undefined
+): Omit<OrderItem, 'id'> {
+  if (!sale) {
+    return {
+      namaProduk: it.namaProduk,
+      jumlah: it.jumlah,
+      harga: 0,
+      feeType: 'percent',
+      feeValue: 0,
+      dibeli: false,
+      fotoStruk: null,
+    };
+  }
+  return {
+    namaProduk: sale.nama ? `${sale.kode} · ${sale.nama}` : sale.kode,
+    jumlah: it.jumlah,
+    harga: sale.hargaAsli,
+    hargaAsli: sale.hargaAsli,
+    ...(sale.hargaAsliAsing !== undefined
+      ? { hargaAsing: sale.hargaAsliAsing, hargaAsliAsing: sale.hargaAsliAsing }
+      : {}),
+    feeType: 'flat',
+    feeValue: sale.hargaPelanggan - sale.hargaAsli,
+    dibeli: false,
+    fotoStruk: null,
+  };
 }
 
 export { IncomingOrdersSync };

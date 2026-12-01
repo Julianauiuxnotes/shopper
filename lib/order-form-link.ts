@@ -25,6 +25,20 @@ export type OrderFormInfo = {
   tanggalAcara: string;
   lokasi: string;
   kodeEvent: string;
+  /** PROTOTYPE (branch prototype/sale-items): for a sale item's link
+   * (lib/sale-catalog.ts), the item it was shared for; the form opens with
+   * it picked. */
+  item?: OrderFormItem;
+  /** The event's other sale items, for the customer to search and add.
+   * Empty for the plain order-form link. */
+  catalog: OrderFormItem[];
+};
+
+export type OrderFormItem = {
+  kode: string;
+  nama: string;
+  /** Already formatted, e.g. "IDR 96.000" */
+  harga: string;
 };
 
 // "1" then: nama jastip . whatsapp . nama acara . date from . date to .
@@ -32,6 +46,15 @@ export type OrderFormInfo = {
 const FIELDS = 8;
 
 export function buildOrderFormLink(
+  event: JastipEvent,
+  jastiper: { namaJastip: string; whatsapp: string; inboxId: string }
+) {
+  return `${publicBaseUrl()}/o${linkLanguageParam()}#${buildOrderFormPayload(event, jastiper)}`;
+}
+
+/** The encoded form data that goes after the "#" (also stored with an
+ * event's sale-item list, lib/sale-catalog.ts). */
+export function buildOrderFormPayload(
   event: JastipEvent,
   jastiper: { namaJastip: string; whatsapp: string; inboxId: string }
 ) {
@@ -45,7 +68,7 @@ export function buildOrderFormLink(
     escapeText(event.kodeEvent),
     jastiper.inboxId,
   ];
-  return `${publicBaseUrl()}/o${linkLanguageParam()}#1.${fields.join('.')}`;
+  return `1.${fields.join('.')}`;
 }
 
 /** Returns null for anything that isn't a well-formed order-form link. */
@@ -68,6 +91,7 @@ export function decodeOrderFormInfo(encoded: string): OrderFormInfo | null {
       lokasi: unescapeText(f[5]),
       kodeEvent: unescapeText(f[6]),
       inboxId,
+      catalog: [],
     };
   } catch {
     return null;
