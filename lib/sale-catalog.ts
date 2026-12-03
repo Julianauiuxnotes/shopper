@@ -51,19 +51,26 @@ export async function fetchSaleCatalog(
 }
 
 /** What step 1 of an item link's order form learns about a number: masked only. */
-export type KnownCustomer = { nama: string; alamat: string; items: number };
+export type KnownCustomer = {
+  nama: string;
+  alamat: string;
+  items: number;
+  /** What they ordered at this event, per product (migration 0022; empty before it). */
+  list: Array<{ namaProduk: string; jumlah: number }>;
+};
 
 /**
  * Whether this WhatsApp number already ordered at the item link's event
- * (migration 0021), and if so its masked name and address ("S***a") and
- * item count. Null when it hasn't. Never any full details.
+ * (migration 0021), and if so its masked name and address ("S***a"), item
+ * count and, since 0022, the products and quantities. Null when it hasn't.
+ * Never any full details.
  */
 export async function lookupCustomer(
   catalogId: string,
   whatsapp: string
 ): Promise<KnownCustomer | null> {
   if (!ID.test(catalogId)) return null;
-  const data = await rpc<{ nama?: unknown; alamat?: unknown; items?: unknown } | null>(
+  const data = await rpc<{ nama?: unknown; alamat?: unknown; items?: unknown; list?: unknown } | null>(
     'shopper_lookup_customer',
     { p_catalog_id: catalogId, p_whatsapp: whatsapp }
   );
@@ -72,6 +79,14 @@ export async function lookupCustomer(
     nama: data.nama,
     alamat: typeof data.alamat === 'string' ? data.alamat : '',
     items: typeof data.items === 'number' ? data.items : 0,
+    list: Array.isArray(data.list)
+      ? data.list.flatMap((it: unknown) => {
+          const o = it as { nama?: unknown; jumlah?: unknown } | null;
+          return o && typeof o.nama === 'string' && typeof o.jumlah === 'number'
+            ? [{ namaProduk: o.nama, jumlah: o.jumlah }]
+            : [];
+        })
+      : [],
   };
 }
 

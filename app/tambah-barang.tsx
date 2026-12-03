@@ -271,7 +271,7 @@ export default function TambahBarangScreen() {
 
   function validate() {
     if (!photo) return t('Ambil foto produk dulu.');
-    if (hargaAsli <= 0) return t('Isi harga asli dulu.');
+    if (hargaAsli <= 0) return t('Isi harga di event dulu.');
     if (!post) return t('Gambar masih dibuat, tunggu sebentar.');
     return '';
   }
@@ -439,7 +439,7 @@ export default function TambahBarangScreen() {
           />
         </Field>
 
-        <Field label={t('Harga asli')}>
+        <Field label={t('Harga di event')}>
           <Text className="font-inter text-[14px] text-neutral-400">{currency.code}</Text>
           <Input
             value={hargaDisplay}
@@ -450,7 +450,7 @@ export default function TambahBarangScreen() {
             placeholderTextColor="#9ca3af"
             keyboardType={currency.foreign ? 'decimal-pad' : amountKeyboard()}
             inputMode={currency.foreign ? 'decimal' : decimalsOf() === 0 ? 'numeric' : 'decimal'}
-            accessibilityLabel={t('Harga asli')}
+            accessibilityLabel={t('Harga di event')}
             className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] text-neutral-800 shadow-none"
           />
         </Field>
@@ -586,7 +586,7 @@ export default function TambahBarangScreen() {
           </View>
           {hargaAsli > 0 ? (
             <Text className="font-inter text-[11px] text-neutral-600">
-              {t('Harga asli {asli} + fee {fee}', {
+              {t('Harga di event {asli} + fee {fee}', {
                 asli: formatMoney(hargaAsli),
                 fee: formatMoney(fee),
               })}

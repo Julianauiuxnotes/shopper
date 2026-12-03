@@ -130,7 +130,7 @@ function orderRows(event: JastipEvent): Cell[][] {
     t('Nama pelanggan'),
     t('Nama produk'),
     t('Jumlah'),
-    t('Harga asli'),
+    t('Harga di event'),
     t('Harga ke pelanggan'),
     t('Selisih harga'),
     t('Fee jastip'),

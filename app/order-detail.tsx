@@ -814,7 +814,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                         {/* The jastiper's own note; this page is never shared. */}
                         {item.hargaAsli ? (
                           <Text className="font-inter text-[10px] text-neutral-700">
-                            {t('Harga asli: {amount} (catatan pribadi)', {
+                            {t('Harga di event: {amount} (catatan pribadi)', {
                               amount: formatMoney(item.hargaAsli),
                             })}
                           </Text>
@@ -1262,7 +1262,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                   <View className="flex-row items-start gap-[8px]">
                     <View className="flex-1 gap-[4px]">
                       <Text className="font-inter text-[12px] text-[#1e1e1e]">
-                        {t('Harga asli')}
+                        {t('Harga di event')}
                       </Text>
                       <View className="flex-row items-center gap-[4px] rounded-[8px] border border-neutral-400 bg-white p-[10px]">
                         <Text className="font-inter text-[12px] text-neutral-400">
@@ -1274,7 +1274,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                           placeholder="0"
                           placeholderTextColor="#9ca3af"
                           keyboardType="numeric"
-                          accessibilityLabel={t('Harga asli')}
+                          accessibilityLabel={t('Harga di event')}
                           className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] text-neutral-800 shadow-none"
                         />
                       </View>
@@ -1301,7 +1301,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                   </View>
                   <Text className="font-inter text-[10px] text-neutral-700">
                     {t(
-                      'Harga asli hanya catatan untukmu. Selisihnya dengan harga ke pelanggan masuk ke profit, tidak mengubah tagihan, dan tidak tampil ke pelanggan. Boleh dikosongkan.'
+                      'Harga di event hanya catatan untukmu. Selisihnya dengan harga ke pelanggan masuk ke profit, tidak mengubah tagihan, dan tidak tampil ke pelanggan. Boleh dikosongkan.'
                     )}
                   </Text>
 
@@ -1503,7 +1503,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                   <View className="flex-row items-start gap-[8px]">
                     <View className="flex-1 gap-[4px]">
                       <Text className="font-inter text-[12px] text-[#1e1e1e]">
-                        {t('Harga asli')}
+                        {t('Harga di event')}
                       </Text>
                       <View className="flex-row items-center gap-[4px] rounded-[8px] border border-neutral-400 bg-white p-[10px]">
                         <Text className="font-inter text-[12px] text-neutral-400">
@@ -1515,7 +1515,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                           placeholder="0"
                           placeholderTextColor="#9ca3af"
                           keyboardType="numeric"
-                          accessibilityLabel={t('Harga asli')}
+                          accessibilityLabel={t('Harga di event')}
                           className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] text-neutral-800 shadow-none"
                         />
                       </View>
@@ -1542,7 +1542,7 @@ function OrderDetailContent({ event, order: savedOrder }: { event: JastipEvent; 
                   </View>
                   <Text className="font-inter text-[10px] text-neutral-700">
                     {t(
-                      'Harga asli hanya catatan untukmu. Selisihnya dengan harga ke pelanggan masuk ke profit, tidak mengubah tagihan, dan tidak tampil ke pelanggan. Boleh dikosongkan.'
+                      'Harga di event hanya catatan untukmu. Selisihnya dengan harga ke pelanggan masuk ke profit, tidak mengubah tagihan, dan tidak tampil ke pelanggan. Boleh dikosongkan.'
                     )}
                   </Text>
 

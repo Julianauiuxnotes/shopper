@@ -206,6 +206,92 @@ function totalPastItems(orders: PastOrder[]) {
   return [...totals].map(([namaProduk, jumlah]) => ({ namaProduk, jumlah }));
 }
 
+/** "Ini pesananmu?": shown after the WhatsApp number when it already
+ * ordered at this event. Masked details when they come from the server. */
+function ConfirmCustomer({
+  t,
+  nama,
+  alamat,
+  whatsapp,
+  items,
+  itemCount,
+  onYes,
+  onNo,
+}: {
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  nama: string;
+  alamat: string;
+  whatsapp: string;
+  items: Array<{ namaProduk: string; jumlah: number }>;
+  itemCount: number;
+  onYes: () => void;
+  onNo: () => void;
+}) {
+  return (
+    <View className="gap-[20px] px-[28px] pt-[4px]">
+      <View className="gap-[6px]">
+        <Text className="font-inter-bold text-[18px] text-neutral-900">
+          {t('Halo, {nama} 👋', { nama })}
+        </Text>
+        <Text className="font-inter text-[13px] text-neutral-600">
+          {t('Kami menemukan pesananmu di event ini. Pastikan ini data kamu:')}
+        </Text>
+      </View>
+      <View className="gap-[14px] rounded-[12px] border border-neutral-300 bg-neutral-50 p-[16px]">
+        <View className="gap-[2px]">
+          <Text className="font-inter text-[11px] text-neutral-500">{t('Nama')}</Text>
+          <Text className="font-inter-semibold text-[14px] text-neutral-900">{nama || '-'}</Text>
+        </View>
+        <View className="gap-[2px]">
+          <Text className="font-inter text-[11px] text-neutral-500">{t('No. Whatsapp')}</Text>
+          <Text className="font-inter-semibold text-[14px] text-neutral-900">+62 {whatsapp}</Text>
+        </View>
+        <View className="gap-[2px]">
+          <Text className="font-inter text-[11px] text-neutral-500">{t('Alamat pengiriman')}</Text>
+          <Text className="font-inter-semibold text-[14px] text-neutral-900">{alamat || '-'}</Text>
+        </View>
+        {itemCount > 0 || items.length > 0 ? (
+          <View className="gap-[6px] border-t border-neutral-200 pt-[12px]">
+            <Text className="font-inter text-[11px] text-neutral-500">
+              {t('Pesananmu sebelumnya: {n} barang', {
+                n: itemCount || items.reduce((n, it) => n + it.jumlah, 0),
+              })}
+            </Text>
+            {items.map((item) => (
+              <View key={item.namaProduk} className="flex-row gap-[8px]">
+                <Text className="flex-1 font-inter text-[13px] text-neutral-800">
+                  {item.namaProduk}
+                </Text>
+                <Text className="font-inter-semibold text-[13px] text-neutral-800">
+                  ×{item.jumlah}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+      <View className="gap-[10px]">
+        <Pressable
+          onPress={onYes}
+          accessibilityRole="button"
+          className="w-full items-center justify-center rounded-[12px] bg-orange-500 px-[10px] py-[16px]">
+          <Text className="font-inter-semibold text-[14px] text-white">
+            {t('Ya, ini saya. Lanjut pesan')}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={onNo}
+          accessibilityRole="button"
+          className="w-full items-center justify-center rounded-[12px] border border-neutral-300 bg-white px-[10px] py-[14px]">
+          <Text className="font-inter-semibold text-[14px] text-neutral-700">
+            {t('Bukan saya, ganti nomor')}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 function DashedLine() {
   return <View className="w-full border-t-2 border-dashed border-neutral-500" />;
 }
@@ -308,6 +394,9 @@ export default function CustomerOrderFormScreen() {
       setNama(saved.nama);
       setAlamat(saved.alamat);
       setMetodePengiriman(saved.metodePengiriman);
+      // Their own phone with earlier orders here: confirm, as below.
+      setStep(pastOrders.length > 0 ? 'confirm' : 'form');
+      return;
     } else {
       setNama('');
       setAlamat('');
@@ -315,7 +404,13 @@ export default function CustomerOrderFormScreen() {
       if (catalogId) {
         setLookingUp(true);
         try {
-          setKnown(await lookupCustomer(catalogId, whatsapp));
+          const found = await lookupCustomer(catalogId, whatsapp);
+          setKnown(found);
+          // Recognised: "Ini pesananmu?" first, then the new order.
+          if (found) {
+            setStep('confirm');
+            return;
+          }
         } catch {
           // offline or server busy: they fill in the form as new.
         } finally {
@@ -360,9 +455,12 @@ export default function CustomerOrderFormScreen() {
     setMetodePengiriman(saved.metodePengiriman);
     setSameDevice(true);
   }, []);
-  // 'phone' (item links only) → 'form' → 'sent' (after Buat pesanan) →
+  // 'phone' (item links only) → 'confirm' (only when the number is
+  // recognised: "Ini pesananmu?") → 'form' → 'sent' (after Buat pesanan) →
   // 'bukti' (the order summary)
-  const [step, setStep] = React.useState<'phone' | 'form' | 'sent' | 'bukti'>('form');
+  const [step, setStep] = React.useState<'phone' | 'confirm' | 'form' | 'sent' | 'bukti'>(
+    'form'
+  );
   const [submitted, setSubmitted] = React.useState<SubmittedOrder | null>(null);
 
   function updateItem(key: string, patch: Partial<ItemDraft>) {
@@ -459,7 +557,7 @@ export default function CustomerOrderFormScreen() {
             )}
           </Text>
         </View>
-      ) : !info ? null : step === 'form' || step === 'phone' ? (
+      ) : !info ? null : step === 'form' || step === 'phone' || step === 'confirm' ? (
         <ScrollView
           className="flex-1"
           contentContainerClassName="gap-[24px] pb-[18px] pt-[12px]"
@@ -545,6 +643,31 @@ export default function CustomerOrderFormScreen() {
                 </Text>
               </Pressable>
             </View>
+          ) : step === 'confirm' ? (
+            <ConfirmCustomer
+              t={t}
+              nama={sameDevice ? nama : (known?.nama ?? '')}
+              alamat={sameDevice ? alamat : (known?.alamat ?? '')}
+              whatsapp={whatsapp}
+              items={sameDevice ? totalPastItems(pastOrders) : (known?.list ?? [])}
+              itemCount={
+                sameDevice
+                  ? totalPastItems(pastOrders).reduce((n, it) => n + it.jumlah, 0)
+                  : (known?.items ?? 0)
+              }
+              onYes={() => {
+                setUsePrevious(true);
+                setStep('form');
+              }}
+              onNo={() => {
+                setKnown(null);
+                setSameDevice(false);
+                setNama('');
+                setAlamat('');
+                setMetodePengiriman(null);
+                setStep('phone');
+              }}
+            />
           ) : (
             <>
               {/* Above the Buat pesanan button below, so the item dropdown opens over it. */}
@@ -554,60 +677,43 @@ export default function CustomerOrderFormScreen() {
                 </Text>
 
                 {known && !sameDevice ? (
-                  <View className="gap-[8px] rounded-[12px] border border-green-300 bg-green-50 p-[14px]">
-                    <Text className="font-inter-bold text-[15px] text-neutral-900">
-                      {t('Halo, {nama} 👋', { nama: known.nama })}
-                    </Text>
-                    <Text className="font-inter text-[12px] text-neutral-700">
-                      {t('Kami menemukan pesananmu di event ini.')}
-                    </Text>
-                    <View className="gap-[2px]">
-                      <Text className="font-inter text-[11px] text-neutral-500">
-                        {t('Alamat pengiriman')}
-                      </Text>
-                      <Text className="font-inter-semibold text-[13px] text-neutral-800">
-                        {known.alamat || '-'}
-                      </Text>
-                    </View>
-                    {known.items > 0 ? (
-                      <Text className="font-inter text-[12px] text-neutral-700">
-                        {t('Pesananmu sebelumnya: {n} barang', { n: known.items })}
-                      </Text>
-                    ) : null}
-                    <View className="flex-row items-center justify-between gap-[10px] pt-[2px]">
-                      <Pressable
-                        onPress={() => setUsePrevious(!usePrevious)}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: usePrevious }}
-                        className="flex-1 flex-row items-center gap-[8px]">
-                        <View
-                          className={cn(
-                            'size-[20px] items-center justify-center rounded-[4px] border',
-                            usePrevious
-                              ? 'border-green-600 bg-green-600'
-                              : 'border-neutral-400 bg-white'
-                          )}>
-                          {usePrevious ? (
-                            <Text className="font-inter-bold text-[12px] text-white">✓</Text>
-                          ) : null}
+                  <View className="gap-[6px] rounded-[12px] border border-green-300 bg-green-50 p-[14px]">
+                    {usePrevious ? (
+                      <>
+                        <View className="flex-row items-start justify-between gap-[10px]">
+                          <View className="flex-1 gap-[2px]">
+                            <Text className="font-inter text-[11px] text-neutral-500">
+                              {t('Dikirim ke')}
+                            </Text>
+                            <Text className="font-inter-bold text-[14px] text-neutral-900">
+                              {known.nama}
+                            </Text>
+                            <Text className="font-inter text-[12px] text-neutral-700">
+                              {known.alamat || '-'}
+                            </Text>
+                          </View>
+                          <Pressable onPress={() => setUsePrevious(false)} hitSlop={8}>
+                            <Text className="font-inter-semibold text-[13px] text-orange-500 underline">
+                              {t('Ubah')}
+                            </Text>
+                          </Pressable>
                         </View>
-                        <Text className="flex-1 font-inter-semibold text-[13px] text-neutral-900">
-                          {t('Pakai nama & alamat ini')}
+                        <Text className="font-inter text-[11px] text-neutral-500">
+                          {t('Pesanan baru akan digabung dengan pesanan sebelumnya.')}
                         </Text>
-                      </Pressable>
-                      {usePrevious ? (
-                        <Pressable onPress={() => setUsePrevious(false)} hitSlop={8}>
-                          <Text className="font-inter-semibold text-[13px] text-orange-500 underline">
-                            {t('Ubah')}
+                      </>
+                    ) : (
+                      <View className="flex-row items-center justify-between gap-[10px]">
+                        <Text className="flex-1 font-inter text-[12px] text-neutral-700">
+                          {t('Isi nama dan alamat baru di bawah ini.')}
+                        </Text>
+                        <Pressable onPress={() => setUsePrevious(true)} hitSlop={8}>
+                          <Text className="font-inter-semibold text-[12px] text-orange-500 underline">
+                            {t('Pakai alamat sebelumnya')}
                           </Text>
                         </Pressable>
-                      ) : null}
-                    </View>
-                    <Text className="font-inter text-[11px] text-neutral-500">
-                      {usePrevious
-                        ? t('Pesanan baru akan digabung dengan pesanan sebelumnya.')
-                        : t('Isi nama dan alamat baru di bawah ini.')}
-                    </Text>
+                      </View>
+                    )}
                   </View>
                 ) : null}
 

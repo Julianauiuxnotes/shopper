@@ -258,7 +258,7 @@ function ItemRow({
           {formatMoney(item.hargaPelanggan)}
         </Text>
         <Text className="font-inter text-[10px] text-neutral-600">
-          {t('Harga asli {asli} + fee {fee}', {
+          {t('Harga di event {asli} + fee {fee}', {
             asli: formatMoney(item.hargaAsli),
             fee: formatMoney(item.hargaPelanggan - item.hargaAsli),
           })}

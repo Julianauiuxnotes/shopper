@@ -636,7 +636,7 @@ export default function TambahPesananScreen() {
                         never shown to the customer. */}
                     <View className="flex-1 gap-[4px]">
                       <Text className="font-inter text-[12px] text-neutral-800">
-                        {t('Harga asli')}
+                        {t('Harga di event')}
                       </Text>
                       <View className="flex-row items-center gap-[4px] rounded-[8px] border border-neutral-400 bg-white p-[10px]">
                         <Text className="font-inter text-[12px] text-neutral-400">
@@ -648,7 +648,7 @@ export default function TambahPesananScreen() {
                           placeholder="0"
                           placeholderTextColor="#9ca3af"
                           keyboardType="numeric"
-                          accessibilityLabel={t('Harga asli')}
+                          accessibilityLabel={t('Harga di event')}
                           className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] text-neutral-800 shadow-none"
                         />
                       </View>
@@ -675,7 +675,7 @@ export default function TambahPesananScreen() {
                   </View>
                   <Text className="font-inter text-[10px] text-neutral-700">
                     {t(
-                      'Harga asli hanya catatan untukmu. Selisihnya dengan harga ke pelanggan masuk ke profit, tidak mengubah tagihan, dan tidak tampil ke pelanggan. Boleh dikosongkan.'
+                      'Harga di event hanya catatan untukmu. Selisihnya dengan harga ke pelanggan masuk ke profit, tidak mengubah tagihan, dan tidak tampil ke pelanggan. Boleh dikosongkan.'
                     )}
                   </Text>
 
