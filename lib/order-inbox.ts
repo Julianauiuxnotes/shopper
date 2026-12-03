@@ -25,6 +25,10 @@ export type SubmittedOrder = {
   metodePengiriman: 'instant' | 'ekspedisi';
   /** `kode`: the sale item (Barang jualan) ordered through its own link. */
   items: Array<{ namaProduk: string; jumlah: number; kode?: string }>;
+  /** The customer chose to reuse the name and address of their earlier
+   * order at this event; `nama` and `alamat` are then empty, and the
+   * jastiper's app fills them in from that order. */
+  pakaiDataSebelumnya?: boolean;
 };
 
 export type IncomingOrder = { id: string; kodeEvent: string; order: SubmittedOrder };
@@ -67,6 +71,7 @@ function toSubmittedOrder(payload: unknown): SubmittedOrder | null {
     whatsapp: p.whatsapp.replace(/\D/g, '').slice(0, 15),
     metodePengiriman: p.metodePengiriman === 'ekspedisi' ? 'ekspedisi' : 'instant',
     items,
+    ...(p.pakaiDataSebelumnya === true ? { pakaiDataSebelumnya: true } : {}),
   };
 }
 

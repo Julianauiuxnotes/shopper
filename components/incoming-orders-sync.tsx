@@ -54,25 +54,33 @@ function IncomingOrdersSync() {
         // sale item's link come with that item's price from Barang jualan.
         const saleItems = await getSaleItems(event.id);
         const items = incoming.order.items.map((it) =>
-          toOrderItem(it, saleItems.find((sale) => it.kode && sale.kode === it.kode))
+          toOrderItem(
+            it,
+            saleItems.find((sale) => it.kode && sale.kode === it.kode)
+          )
         );
 
         // Same WhatsApp number, same event, not paid in full yet: the items
         // join that customer's order instead of starting a new one.
         const key = `${event.id}|${whatsapp}`;
-        const existingId =
-          madeNow.get(key) ??
-          findOpenOrder(event, whatsapp)?.id;
+        const existingId = madeNow.get(key) ?? findOpenOrder(event, whatsapp)?.id;
         let added = false;
         if (existingId) {
           for (const item of items) latest.current.addOrderItem(event.id, existingId, item);
           added = true;
         } else {
+          // "Pakai data sebelumnya": the form sent no name or address; take
+          // them from this customer's latest order at the event (Lunas
+          // ones too, which is why there's nothing to join).
+          const previous =
+            incoming.order.pakaiDataSebelumnya || !incoming.order.nama.trim()
+              ? findLatestOrder(event, whatsapp)
+              : undefined;
           const order = latest.current.addOrder(event.id, {
-            nama: incoming.order.nama,
-            alamat: incoming.order.alamat,
+            nama: previous?.nama || incoming.order.nama || whatsapp,
+            alamat: previous?.alamat || incoming.order.alamat,
             whatsapp,
-            metodePengiriman: incoming.order.metodePengiriman,
+            metodePengiriman: previous?.metodePengiriman ?? incoming.order.metodePengiriman,
             items: items.map(({ dibeli: _d, fotoStruk: _f, ...item }) => item),
             sumber: 'customer',
           });
@@ -114,6 +122,11 @@ function IncomingOrdersSync() {
 /** Digits only, so "+62 812-3456" and "+628123456" match. */
 function sameNumber(a: string, b: string) {
   return a.replace(/\D/g, '') === b.replace(/\D/g, '');
+}
+
+/** The customer's latest order at this event, paid or not. */
+function findLatestOrder(event: JastipEvent, whatsapp: string) {
+  return [...event.orders].reverse().find((o) => sameNumber(o.whatsapp, whatsapp) && o.nama);
 }
 
 /** The customer's latest order at this event that isn't Lunas yet. */

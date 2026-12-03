@@ -853,10 +853,20 @@ export const en: Record<string, string | [string, string]> = {
   'Pilih barang': 'Choose items',
   'Pilih atau cari barang': 'Choose or search an item',
   'Pesananmu di event ini': 'Your orders at this event',
+  'Ikuti 2 langkah mudah untuk pesan': 'Follow these 2 easy steps to order',
+  '1. Masukkan No. WhatsApp kamu': '1. Enter your WhatsApp number',
+  '2. Isi dan kirim pesananmu': '2. Fill in and send your order',
+  'Kalau kamu sudah pernah pesan di event ini, data pesananmu akan kami kenali.':
+    "If you've ordered at this event before, we'll recognise your details.",
+  'Mencari...': 'Searching...',
+  'Halo, {nama} 👋': 'Hi, {nama} 👋',
+  'Kami menemukan pesananmu di event ini.': 'We found your order at this event.',
+  'Alamat pengiriman': 'Delivery address',
+  'Pesananmu sebelumnya: {n} barang': ['Your earlier order: {n} item', 'Your earlier order: {n} items'],
+  'Pakai nama & alamat ini': 'Use this name & address',
+  'Isi nama dan alamat baru di bawah ini.': 'Enter a new name and address below.',
   'Pesanan baru akan digabung dengan pesanan sebelumnya.':
     'New orders are added to your earlier order.',
-  '✓ Nomor ini sudah punya pesanan di event ini. Pesanan baru akan digabung dengan pesanan tersebut.':
-    '✓ This number already has an order at this event. New items will be added to it.',
   'Buka daftar barang': 'Open item list',
   'Semua barang sudah dipilih': 'Every item is already chosen',
   'Cari barang': 'Search items',

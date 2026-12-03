@@ -75,14 +75,38 @@ async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
   }
 }
 
-/** Opens the phone camera (or the gallery) through a file input: web only. */
+/** Opens the phone camera (or the gallery) through a file input: web only.
+ * The input is kept in the page until a photo comes back: iPhone Safari
+ * drops a detached input while the camera is open, so "Use Photo" did
+ * nothing. */
+let pickerInput: HTMLInputElement | null = null;
 function pickImage(useCamera: boolean) {
   return new Promise<File | null>((resolve) => {
+    pickerInput?.remove();
     const input = document.createElement('input');
+    pickerInput = input;
     input.type = 'file';
     input.accept = 'image/*';
     if (useCamera) input.setAttribute('capture', 'environment');
-    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(input);
+    let done = false;
+    const finish = (file: File | null) => {
+      if (done) return;
+      done = true;
+      resolve(file);
+      setTimeout(() => {
+        input.remove();
+        if (pickerInput === input) pickerInput = null;
+      }, 0);
+    };
+    const onPicked = () => {
+      const file = input.files?.[0];
+      if (file) finish(file);
+    };
+    input.addEventListener('change', onPicked);
+    input.addEventListener('input', onPicked);
+    input.addEventListener('cancel', () => finish(null));
     input.click();
   });
 }
