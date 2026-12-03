@@ -865,6 +865,8 @@ export const en: Record<string, string | [string, string]> = {
   'Ya, ini saya. Lanjut pesan': "Yes, that's me. Continue",
   'Bukan saya, ganti nomor': "That's not me, change number",
   'Dikirim ke': 'Deliver to',
+  'Pesanan sebelumnya': 'Earlier orders',
+  'Pesanan baru': 'New order',
   'Pakai alamat sebelumnya': 'Use previous address',
   'Alamat pengiriman': 'Delivery address',
   'Pesananmu sebelumnya: {n} barang': ['Your earlier order: {n} item', 'Your earlier order: {n} items'],

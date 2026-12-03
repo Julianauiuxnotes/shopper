@@ -492,6 +492,12 @@ export default function CustomerOrderFormScreen() {
 
   const [sending, setSending] = React.useState(false);
   const [sendFailed, setSendFailed] = React.useState(false);
+  // What the customer had already ordered at this event before this order,
+  // for the bukti: from the server lookup when the number was recognised,
+  // or this phone's own earlier orders for the same number.
+  const [earlierItems, setEarlierItems] = React.useState<
+    Array<{ namaProduk: string; jumlah: number }>
+  >([]);
 
   async function handleSubmit() {
     if (!info || !isValid || sending) return;
@@ -513,10 +519,16 @@ export default function CustomerOrderFormScreen() {
           metodePengiriman: metodePengiriman ?? 'instant',
           items: orderItems,
         };
+    const earlier = known
+      ? known.list
+      : readSavedCustomer()?.whatsapp === whatsapp
+        ? totalPastItems(pastOrders)
+        : [];
     setSending(true);
     setSendFailed(false);
     try {
       await submitOrder(info.inboxId, info.kodeEvent, order);
+      setEarlierItems(earlier);
       // Only typed details are remembered on this phone, never masked ones.
       if (!reusing && metodePengiriman)
         saveCustomer({ nama: order.nama, alamat: order.alamat, whatsapp, metodePengiriman });
@@ -1124,7 +1136,7 @@ export default function CustomerOrderFormScreen() {
               <InfoRow label={t('Nama customer')}>{submitted.nama}</InfoRow>
               <InfoRow label={t('Alamat')}>{submitted.alamat}</InfoRow>
               <InfoRow label={t('Total pesanan')}>
-                {t('{n} items', { n: submitted.items.length })}
+                {t('{n} items', { n: submitted.items.length + earlierItems.length })}
               </InfoRow>
               <InfoRow label={t('Status pembayaran')}>
                 {t('Menunggu konfirmasi dan total pembayaran')}
@@ -1145,19 +1157,34 @@ export default function CustomerOrderFormScreen() {
                   {t('Jumlah')}
                 </Text>
               </View>
-              {submitted.items.map((item, index) => (
-                <View
-                  key={index}
-                  className={cn(
-                    'flex-row gap-[8px]',
-                    index > 0 && 'border-t border-neutral-400 pt-[11px]'
-                  )}>
-                  <Text className="flex-1 font-inter text-[12px] text-[#1e1e1e]">
-                    {item.namaProduk}
-                  </Text>
-                  <Text className="w-[44px] font-inter text-[12px] text-[#1e1e1e]">
-                    {item.jumlah}
-                  </Text>
+              {(earlierItems.length > 0
+                ? [
+                    { title: t('Pesanan sebelumnya'), items: earlierItems },
+                    { title: t('Pesanan baru'), items: submitted.items },
+                  ]
+                : [{ title: null, items: submitted.items }]
+              ).map((group) => (
+                <View key={group.title ?? 'all'} className="gap-[11px]">
+                  {group.title ? (
+                    <Text className="pt-[4px] font-inter-semibold text-[12px] text-orange-500">
+                      {group.title}
+                    </Text>
+                  ) : null}
+                  {group.items.map((item, index) => (
+                    <View
+                      key={index}
+                      className={cn(
+                        'flex-row gap-[8px]',
+                        index > 0 && 'border-t border-neutral-400 pt-[11px]'
+                      )}>
+                      <Text className="flex-1 font-inter text-[12px] text-[#1e1e1e]">
+                        {item.namaProduk}
+                      </Text>
+                      <Text className="w-[44px] font-inter text-[12px] text-[#1e1e1e]">
+                        {item.jumlah}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
               ))}
             </View>
