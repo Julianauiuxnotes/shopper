@@ -143,14 +143,10 @@ export default function BarangJualanScreen() {
         </View>
 
         <Pressable
-          onPress={() =>
-            router.push({ pathname: '/tambah-barang', params: { eventId: event.id } })
-          }
+          onPress={() => router.push({ pathname: '/tambah-barang', params: { eventId: event.id } })}
           accessibilityRole="button"
           className="items-center rounded-[12px] bg-orange-500 px-[10px] py-[16px]">
-          <Text className="font-inter-semibold text-[14px] text-white">
-            {t('+ Tambah barang')}
-          </Text>
+          <Text className="font-inter-semibold text-[14px] text-white">{t('+ Tambah barang')}</Text>
         </Pressable>
 
         {unshared.length > 1 ? (
@@ -164,9 +160,7 @@ export default function BarangJualanScreen() {
           </Pressable>
         ) : null}
 
-        {notice ? (
-          <Text className="font-inter text-[12px] text-neutral-700">{notice}</Text>
-        ) : null}
+        {notice ? <Text className="font-inter text-[12px] text-neutral-700">{notice}</Text> : null}
         {gate.notice ? (
           <Text className="font-inter-semibold text-[12px] text-orange-600">{gate.notice}</Text>
         ) : null}
@@ -184,6 +178,8 @@ export default function BarangJualanScreen() {
               item={item}
               version={postVersion}
               ready={!!posts[item.id]}
+              // Synced from another phone: its photo stayed there.
+              noPhoto={postVersion > 0 && !posts[item.id]}
               onShare={() => share([item])}
               onEdit={() =>
                 router.push({
@@ -217,6 +213,7 @@ function ItemRow({
   item,
   version,
   ready,
+  noPhoto,
   onShare,
   onEdit,
   onDelete,
@@ -224,6 +221,7 @@ function ItemRow({
   item: SaleItem;
   version: number;
   ready: boolean;
+  noPhoto: boolean;
   onShare: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -243,7 +241,9 @@ function ItemRow({
           <View className="rounded-[99px] bg-orange-500 px-[7px] py-[1px]">
             <Text className="font-inter-bold text-[10px] text-white">{item.kode}</Text>
           </View>
-          <Text numberOfLines={1} className="flex-1 font-inter-semibold text-[12px] text-neutral-900">
+          <Text
+            numberOfLines={1}
+            className="flex-1 font-inter-semibold text-[12px] text-neutral-900">
             {item.nama || t('Tanpa nama')}
           </Text>
           <MoreMenu
@@ -271,19 +271,33 @@ function ItemRow({
             )}>
             {sharedAt
               ? t('✓ Dibagikan {time}', {
-                  time: sharedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                  time: sharedAt.toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
                 })
               : t('Belum dibagikan')}
           </Text>
-          <Pressable
-            onPress={onShare}
-            disabled={!ready}
-            accessibilityRole="button"
-            className={cn('rounded-[8px] bg-orange-500 px-[12px] py-[6px]', !ready && 'opacity-50')}>
-            <Text className="font-inter-semibold text-[11px] text-white">
-              {sharedAt ? t('Bagikan lagi') : t('Bagikan')}
-            </Text>
-          </Pressable>
+          {noPhoto ? (
+            <Pressable onPress={onEdit} accessibilityRole="button" hitSlop={6}>
+              <Text className="font-inter-semibold text-[11px] text-orange-600 underline">
+                {t('Tambah foto untuk bagikan')}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={onShare}
+              disabled={!ready}
+              accessibilityRole="button"
+              className={cn(
+                'rounded-[8px] bg-orange-500 px-[12px] py-[6px]',
+                !ready && 'opacity-50'
+              )}>
+              <Text className="font-inter-semibold text-[11px] text-white">
+                {sharedAt ? t('Bagikan lagi') : t('Bagikan')}
+              </Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </View>

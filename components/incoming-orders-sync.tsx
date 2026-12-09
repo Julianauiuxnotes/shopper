@@ -138,8 +138,10 @@ function findOpenOrder(event: JastipEvent, whatsapp: string) {
 
 /**
  * One submitted line as an order item. A sale item's line is priced from
- * Barang jualan: harga = harga asli, and the jastip fee (with any rounding)
- * as a flat fee per unit, so the bill comes to harga ke pelanggan x jumlah.
+ * Daftar barang jualan: Harga ke pelanggan exactly as on Tambah barang
+ * (fee and rounding already inside it), Harga di event as harga asli, and
+ * no separate jastip fee. The bill is harga ke pelanggan x jumlah, and the
+ * gap to harga di event counts as profit (getItemMarkup).
  * Anything else arrives unpriced, for the jastiper to fill in.
  */
 function toOrderItem(
@@ -157,16 +159,23 @@ function toOrderItem(
       fotoStruk: null,
     };
   }
+  // Internasional events: the customer price in the event's currency, at
+  // the kurs the item was entered with.
+  const kurs =
+    sale.hargaAsliAsing && sale.hargaAsliAsing > 0 ? sale.hargaAsli / sale.hargaAsliAsing : null;
   return {
     namaProduk: sale.nama ? `${sale.kode} · ${sale.nama}` : sale.kode,
     jumlah: it.jumlah,
-    harga: sale.hargaAsli,
+    harga: sale.hargaPelanggan,
     hargaAsli: sale.hargaAsli,
-    ...(sale.hargaAsliAsing !== undefined
-      ? { hargaAsing: sale.hargaAsliAsing, hargaAsliAsing: sale.hargaAsliAsing }
+    ...(kurs && sale.hargaAsliAsing !== undefined
+      ? {
+          hargaAsing: Math.round((sale.hargaPelanggan / kurs) * 100) / 100,
+          hargaAsliAsing: sale.hargaAsliAsing,
+        }
       : {}),
     feeType: 'flat',
-    feeValue: sale.hargaPelanggan - sale.hargaAsli,
+    feeValue: 0,
     dibeli: false,
     fotoStruk: null,
   };

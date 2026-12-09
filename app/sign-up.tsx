@@ -1,5 +1,6 @@
 import BrandLogo from '@/assets/images/figma/justipers-logo.svg';
 import { CountryPicker } from '@/components/country-picker';
+import { GoogleButton } from '@/components/google-button';
 import { LanguageSwitch } from '@/components/language-switch';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
@@ -256,6 +257,8 @@ export default function SignUpScreen() {
                     {submitting ? t('Memproses...') : t('Daftar')}
                   </Text>
                 </Pressable>
+
+                <GoogleButton remember />
 
                 <Text className="w-full text-center font-inter text-[12px] text-neutral-50">
                   {t('Sudah punya akun?')}

@@ -4,9 +4,9 @@ import * as React from 'react';
 
 // Screens anyone may open without logging in: the welcome screen, login
 // and sign-up, and the two customer-facing pages (order form, receipt).
-const PUBLIC_ROUTES = ['', 'login', 'sign-up', 'o', 'r', '+not-found', '_sitemap'];
+const PUBLIC_ROUTES = ['', 'login', 'sign-up', 'auth-callback', 'o', 'r', '+not-found', '_sitemap'];
 // Of those, the ones a logged-in user has no reason to see.
-const ENTRY_ROUTES = ['', 'login', 'sign-up'];
+const ENTRY_ROUTES = ['', 'login', 'sign-up', 'auth-callback'];
 
 // Keeps logged-out visitors out of the jastiper's screens and sends
 // logged-in users past the welcome/login screens. Renders nothing;

@@ -1,15 +1,17 @@
 import * as React from 'react';
 import { roundMoney } from './money';
 import { storage } from './storage';
+import { supabase } from './supabase';
 
 // PROTOTYPE (branch prototype/sale-items): "Barang jualan", the products a
 // jastiper photographs while scouting an event, prices for customers and
 // posts to their WhatsApp groups and status.
 //
-// On this device only for now: the list sits in lib/storage.ts per event
-// and the photos in IndexedDB (a whole event's photos would overflow
-// localStorage's ~5 MB). Nothing reaches Supabase yet; that comes if the
-// idea holds up.
+// The list sits in lib/storage.ts per event and is synced to the shop's
+// account (migration 0023, shop_sale_items), so it comes back after logging
+// in on any phone or browser. The photos stay on the phone that took them,
+// in IndexedDB (a whole event's photos would overflow localStorage's ~5 MB);
+// elsewhere an item shows without its photo until one is added again.
 
 // Live on app.justipers.com for these shops only while it's a prototype
 // (decided 2026-12-02): "Jastip by Juli". Everyone else's app is unchanged.
@@ -43,9 +45,11 @@ export type SaleItem = {
   dibuat: string;
   /** Last time it was shared (ISO); absent = not shared yet. */
   dibagikan?: string;
+  /** Last change (ISO), for merging the list across phones; else `dibuat`. */
+  diubah?: string;
 };
 
-export type SaleItemInput = Omit<SaleItem, 'id' | 'kode' | 'dibuat' | 'dibagikan'>;
+export type SaleItemInput = Omit<SaleItem, 'id' | 'kode' | 'dibuat' | 'dibagikan' | 'diubah'>;
 
 /** What the customer pays for one item. */
 export function hargaKePelanggan(
@@ -148,6 +152,8 @@ export function usePhotoUrl(key: string | null, version?: unknown) {
 // ---------- The list ----------
 
 const listKey = (eventId: string) => `saleItems:${eventId}`;
+// Deleted items' ids and when, so the server copy doesn't bring them back.
+const deletedKey = (eventId: string) => `saleItemsDeleted:${eventId}`;
 const listeners = new Set<() => void>();
 const cache = new Map<string, SaleItem[]>();
 
@@ -167,6 +173,102 @@ async function write(eventId: string, items: SaleItem[]) {
   cache.set(eventId, items);
   emit();
   await storage.set(listKey(eventId), items);
+  scheduleSync(eventId);
+}
+
+// ---------- Sync with the account (migration 0023) ----------
+
+type Tombstone = { id: string; deleted: true; diubah: string };
+type Entry = SaleItem | Tombstone;
+
+const stamp = (e: Entry) => ('deleted' in e ? e.diubah : (e.diubah ?? e.dibuat ?? ''));
+
+function isEntry(x: unknown): x is Entry {
+  if (!x || typeof x !== 'object') return false;
+  const e = x as Record<string, unknown>;
+  if (typeof e.id !== 'string') return false;
+  if (e.deleted === true) return typeof e.diubah === 'string';
+  return (
+    typeof e.kode === 'string' &&
+    typeof e.nama === 'string' &&
+    typeof e.hargaAsli === 'number' &&
+    typeof e.hargaPelanggan === 'number' &&
+    typeof e.dibuat === 'string'
+  );
+}
+
+/** Per item, the newer of the two copies wins; a delete counts as a change. */
+function merge(a: Entry[], b: Entry[]) {
+  const byId = new Map<string, Entry>();
+  for (const e of [...a, ...b]) {
+    const have = byId.get(e.id);
+    if (!have || stamp(e) > stamp(have)) byId.set(e.id, e);
+  }
+  return [...byId.values()];
+}
+
+const syncTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const syncing = new Map<string, Promise<void>>();
+
+function scheduleSync(eventId: string) {
+  clearTimeout(syncTimers.get(eventId));
+  syncTimers.set(
+    eventId,
+    setTimeout(() => void syncSaleItems(eventId), 800)
+  );
+}
+
+/**
+ * Brings this phone's list and the account's copy together: pulls, merges,
+ * saves the result here and pushes it back when the server is behind.
+ * Quietly does nothing when offline or logged out; the next change or
+ * visit tries again.
+ */
+export function syncSaleItems(eventId: string): Promise<void> {
+  const running = syncing.get(eventId);
+  if (running) return running.then(() => syncSaleItems(eventId));
+  const run = (async () => {
+    try {
+      const { data, error } = await supabase.rpc('shopper_get_sale_items', {
+        p_event_id: eventId,
+      });
+      if (error) return;
+      const remote = (Array.isArray(data) ? data : []).filter(isEntry);
+      const local: Entry[] = [
+        ...(await read(eventId)),
+        ...Object.entries(await storage.get<Record<string, string>>(deletedKey(eventId), {})).map(
+          ([id, diubah]): Tombstone => ({ id, deleted: true, diubah })
+        ),
+      ];
+      const merged = merge(local, remote);
+      const items = merged
+        .filter((e): e is SaleItem => !('deleted' in e))
+        .sort((x, y) => (x.dibuat < y.dibuat ? 1 : x.dibuat > y.dibuat ? -1 : 0));
+      const deleted = Object.fromEntries(
+        merged.filter((e): e is Tombstone => 'deleted' in e).map((e) => [e.id, e.diubah])
+      );
+      const key = (list: Entry[]) =>
+        JSON.stringify([...list].sort((x, y) => (x.id < y.id ? -1 : 1)));
+      if (key(local) !== key(merged)) {
+        cache.set(eventId, items);
+        await storage.set(listKey(eventId), items);
+        await storage.set(deletedKey(eventId), deleted);
+        emit();
+      }
+      if (key(remote) !== key(merged)) {
+        await supabase.rpc('shopper_save_sale_items', {
+          p_event_id: eventId,
+          p_items: merged,
+        });
+      }
+    } catch {
+      // offline: try again later
+    }
+  })();
+  syncing.set(eventId, run);
+  return run.finally(() => {
+    if (syncing.get(eventId) === run) syncing.delete(eventId);
+  });
 }
 
 export function useSaleItems(eventId: string | undefined) {
@@ -178,8 +280,17 @@ export function useSaleItems(eventId: string | undefined) {
     const refresh = () => read(eventId).then(setItems);
     refresh();
     listeners.add(refresh);
+    // The account's copy: on opening, and when coming back to the app.
+    void syncSaleItems(eventId);
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible')
+        void syncSaleItems(eventId);
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     return () => {
       listeners.delete(refresh);
+      if (typeof document !== 'undefined')
+        document.removeEventListener('visibilitychange', onVisible);
     };
   }, [eventId]);
   return items;
@@ -199,6 +310,7 @@ export async function addSaleItem(
     id: Math.random().toString(36).slice(2) + Date.now().toString(36),
     kode: items.some((other) => other.kode === kode) ? nextKode(items) : kode,
     dibuat: new Date().toISOString(),
+    diubah: new Date().toISOString(),
   };
   await Promise.all([savePhoto(`${item.id}:foto`, foto), savePhoto(`${item.id}:post`, post)]);
   await write(eventId, [item, ...items]);
@@ -219,12 +331,16 @@ export async function updateSaleItem(
   ]);
   await write(
     eventId,
-    items.map((item) => (item.id === id ? { ...item, ...input } : item))
+    items.map((item) =>
+      item.id === id ? { ...item, ...input, diubah: new Date().toISOString() } : item
+    )
   );
 }
 
 export async function deleteSaleItem(eventId: string, id: string) {
   const items = await read(eventId);
+  const deleted = await storage.get<Record<string, string>>(deletedKey(eventId), {});
+  await storage.set(deletedKey(eventId), { ...deleted, [id]: new Date().toISOString() });
   await write(
     eventId,
     items.filter((item) => item.id !== id)
@@ -239,7 +355,7 @@ export async function markShared(eventId: string, ids: string[]) {
     eventId,
     items.map((item) =>
       ids.includes(item.id)
-        ? { ...item, dibagikan: now }
+        ? { ...item, dibagikan: now, diubah: now }
         : item
     )
   );

@@ -1,4 +1,5 @@
 import BrandLogo from '@/assets/images/figma/justipers-logo.svg';
+import { GoogleButton } from '@/components/google-button';
 import { LanguageSwitch } from '@/components/language-switch';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
@@ -170,6 +171,8 @@ export default function LoginScreen() {
                   {submitting ? t('Memproses...') : t('Login')}
                 </Text>
               </Pressable>
+
+              <GoogleButton remember={keepLoggedIn} />
 
               <Text className="w-full text-center font-inter text-[12px] text-neutral-50">
                 {t('Belum punya akun?')}

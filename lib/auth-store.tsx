@@ -144,6 +144,22 @@ type AuthContextValue = {
    */
   signIn: (email: string, password: string, remember: boolean, takeOver?: boolean) => Promise<void>;
   signOut: () => Promise<void>;
+  /**
+   * "Lanjut dengan Google" (web only): leaves for Google's sign-in page,
+   * which comes back to /auth-callback. `remember` = "Tetap masuk".
+   */
+  startGoogle: (remember: boolean) => Promise<void>;
+  /**
+   * On /auth-callback, once Google's session is in place: logs in like
+   * signIn (throws ActiveElsewhereError unless `takeOver`). Returns
+   * 'needs_profile' for a brand-new account that wasn't invited: it still
+   * needs a shop name and country (finishGoogleSignUp).
+   */
+  completeGoogle: (takeOver?: boolean) => Promise<'signed_in' | 'needs_profile'>;
+  /** The new Google account's details, then logs in. */
+  finishGoogleSignUp: (input: { nama: string; namaJastip: string; country: string }) => Promise<void>;
+  /** Drops a Google sign-in that wasn't finished (declined take-over, etc.). */
+  cancelGoogle: () => Promise<void>;
   /** Owner only. Saves shop settings to the server and the local store. */
   updateShop: (
     patch: Partial<Omit<Shop, 'id' | 'tokenBalance' | 'bankAccounts' | 'bankConsentAt'>>
@@ -377,6 +393,23 @@ function toRole(value: unknown): Role {
 // on every page load. On the web, a page load in the same tab (a refresh,
 // or coming back from the Midtrans payment page) keeps this per-tab mark.
 const TAB_MARK = 'justipers-tab-login';
+// "Tetap masuk" across the trip to Google's sign-in page and back.
+const GOOGLE_PENDING = 'justipers-google-login';
+function readGooglePending(): { remember: boolean } {
+  try {
+    const raw = window.localStorage.getItem(GOOGLE_PENDING);
+    const parsed = raw ? (JSON.parse(raw) as { remember?: unknown }) : null;
+    return { remember: parsed?.remember === true };
+  } catch {
+    return { remember: false };
+  }
+}
+function clearGooglePending() {
+  try {
+    window.localStorage.removeItem(GOOGLE_PENDING);
+  } catch {}
+}
+
 function markTabLogin(on: boolean) {
   if (Platform.OS !== 'web') return;
   try {
@@ -433,9 +466,13 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   const establish = React.useCallback(
     async (current: Session) => {
       const meta = (current.user.user_metadata ?? {}) as Record<string, unknown>;
+      // Google accounts carry the person's name as full_name / name.
+      const nama = [meta.nama, meta.full_name, meta.name].find(
+        (v): v is string => typeof v === 'string' && v.trim().length > 0
+      );
       check(
         await supabase.rpc('shopper_bootstrap', {
-          p_nama: typeof meta.nama === 'string' ? meta.nama : '',
+          p_nama: nama ?? '',
           p_shop_name: typeof meta.nama_jastip === 'string' ? meta.nama_jastip : '',
           // Plans are gone (0007); the server ignores this.
           p_plan: '',
@@ -649,6 +686,94 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     [establish]
   );
 
+  // ---------- Google (web) ----------
+
+  const startGoogle = React.useCallback<AuthContextValue['startGoogle']>(async (remember) => {
+    if (Platform.OS !== 'web') throw new AuthError(t('Login dengan Google baru tersedia di web.'));
+    try {
+      window.localStorage.setItem(GOOGLE_PENDING, JSON.stringify({ remember }));
+    } catch {}
+    check(
+      await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth-callback`,
+          // Always let them pick the Google account, not silently reuse one.
+          queryParams: { prompt: 'select_account' },
+        },
+      })
+    );
+  }, []);
+
+  // Logs this device in with the session already in place (Google), the
+  // same way signIn does after the password check.
+  const finishLogin = React.useCallback(
+    async (current: Session, remember: boolean) => {
+      setNotice(null);
+      stores.current.settings.signIn(remember);
+      markTabLogin(true);
+      setSession(current);
+      try {
+        await establish(current);
+      } catch (error) {
+        throw error instanceof AuthError ? error : toAuthError(error);
+      }
+    },
+    [establish]
+  );
+
+  const completeGoogle = React.useCallback<AuthContextValue['completeGoogle']>(
+    async (takeOver = false) => {
+      const { data } = await supabase.auth.getSession();
+      const current = data.session;
+      if (!current) throw new AuthError(t('Login dengan Google gagal. Coba lagi.'));
+      if (takeOver) {
+        const result = await supabase.rpc('shopper_take_over_session', {
+          p_device_id: await getDeviceId(),
+        });
+        if (result.error) throw toAuthError(result.error);
+      } else if (!(await claimSession())) {
+        throw new ActiveElsewhereError();
+      }
+      // A new Google account with no shop and no invitation: ask for the
+      // shop's details before creating it (shopper_bootstrap would
+      // otherwise name it "Jastip", with no country).
+      const existing = await loadShopState(current.user.id);
+      if (!existing) {
+        // Can't tell (e.g. offline): ask anyway; an invited email still
+        // joins its shop, whatever shop name is typed.
+        const invited = await supabase.rpc('shopper_my_invite');
+        if (invited.error || !invited.data) return 'needs_profile';
+      }
+      await finishLogin(current, readGooglePending().remember);
+      clearGooglePending();
+      return 'signed_in';
+    },
+    [finishLogin]
+  );
+
+  const finishGoogleSignUp = React.useCallback<AuthContextValue['finishGoogleSignUp']>(
+    async (input) => {
+      check(
+        await supabase.auth.updateUser({
+          data: { nama: input.nama, nama_jastip: input.namaJastip, country: input.country },
+        })
+      );
+      // A fresh token, so the server sees the country (shopper_bootstrap
+      // reads it from the token).
+      const refreshed = check(await supabase.auth.refreshSession());
+      if (!refreshed.session) throw new AuthError(t('Login dengan Google gagal. Coba lagi.'));
+      await finishLogin(refreshed.session, readGooglePending().remember);
+      clearGooglePending();
+    },
+    [finishLogin]
+  );
+
+  const cancelGoogle = React.useCallback(async () => {
+    clearGooglePending();
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  }, []);
+
   const signOut = React.useCallback(async () => {
     stores.current.settings.signOut();
     markTabLogin(false);
@@ -703,6 +828,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signIn,
       signOut,
+      startGoogle,
+      completeGoogle,
+      finishGoogleSignUp,
+      cancelGoogle,
       updateShop,
       updateMyName: (nama) => call('shopper_update_my_name', { p_nama: nama }),
       changePassword: async (password) => {
@@ -777,7 +906,22 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
         await refresh();
       },
     }),
-    [sessionRead, notice, session, state, signUp, signIn, signOut, updateShop, call, refresh]
+    [
+      sessionRead,
+      notice,
+      session,
+      state,
+      signUp,
+      signIn,
+      signOut,
+      startGoogle,
+      completeGoogle,
+      finishGoogleSignUp,
+      cancelGoogle,
+      updateShop,
+      call,
+      refresh,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
